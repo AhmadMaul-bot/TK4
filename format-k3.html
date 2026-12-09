@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Laporan K-4 Perancangan Sistem Berkas dan Penyimpanan</title>
+<style>
+@page { size: A4; margin: 16mm 17mm 16mm; }
+body { font: 11pt/1.42 "Liberation Serif",serif; color: #171717; }
+h1,h2,h3 { font-family: "Liberation Sans",sans-serif; color: #181818; }
+h1 { font-size: 18pt; } h2 { font-size: 12.5pt; margin: 6mm 0 2mm; } h3 { font-size: 11pt; margin: 4mm 0 2mm; }
+p { margin: 2mm 0 3mm; } table { border-collapse: collapse; width: 100%; margin: 3mm 0; font-size: 9.5pt; }
+th,td { border: 1px solid #777; padding: 2mm; vertical-align: top; } th { background: #ededed; }
+.cover { text-align: center; } .cover h1 { margin: 25mm 0 3mm; } .cover .subtitle { font: 12pt "Liberation Sans",sans-serif; }
+.cover table { text-align: left; margin-top: 8mm; } .school { margin-top: 8mm; font-weight: bold; }
+.page { page-break-before: always; } .small { font-size: 9pt; } .caption { text-align: center; font-size: 9pt; margin: 2mm 0 5mm; }
+.shot { width: 100%; height: auto; } code,pre { font: 8.5pt "Liberation Mono",monospace; }
+pre { white-space: pre-wrap; background: #f2f2f2; padding: 2mm; }
+</style></head><body>
+<div class="cover">
+<h1 style="margin-top:10mm">LAPORAN TUGAS KELOMPOK</h1><div class="subtitle">Mata Kuliah Sistem Operasi (USA-WP2260110)</div>
+<h2>K-4 · Perancangan Sistem Berkas dan Penyimpanan<br>(gambar produk dan backup database UMKM)</h2>
+<table><tr><td>Kode dan judul tugas</td><td>K-4 · Perancangan Sistem Berkas dan Penyimpanan</td></tr>
+<tr><td>Kelas / tema</td><td>Kelas D · Cloud dan Layanan Digital UMKM</td></tr>
+<tr><td>Nama kelompok</td><td>Kelompok 1 (konfirmasi sebelum mengumpulkan)</td></tr>
+<tr><td>Komputer praktik</td><td>Potato · laptop Linux anggota; bukan VM</td></tr>
+<tr><td>Minggu / pengumpulan</td><td>Minggu ke-11 / sebelum pertemuan minggu ke-12</td></tr>
+<tr><td>Kepingan puzzle</td><td>Kepingan #10 → modul Proyek UAS</td></tr>
+<tr><td>Dosen pengampu</td><td>Muhammad Agreindra Helmiawan, S.Kom., M.T (mengikuti contoh K-3; konfirmasi)</td></tr></table>
+<p><b>Anggota kelompok</b></p>
+<table><tr><th>No</th><th>Nama</th><th>NIM</th></tr>
+<tr><td>1</td><td>Ahmad Maulana</td><td>250660121031</td></tr>
+<tr><td>2</td><td>Anggara Muzaky Bahtiar</td><td>250660121022</td></tr>
+<tr><td>3</td><td>Padli Badzara Hanurbara</td><td>250660121036</td></tr></table>
+<p class="school">Program Studi S1 Informatika<br>Fakultas Teknologi Informasi · Universitas Sebelas April<br>2026</p>
+</div>
+<div class="page"></div><h2>Pernyataan Keaslian</h2>
+<p>Kami menyatakan bahwa data praktik dalam laporan ini berasal dari log terminal laptop Linux yang dijalankan oleh anggota kelompok. Analisis dan rancangan dibantu AI dan harus ditelaah oleh anggota sebelum pengumpulan. Tanda tangan di bawah ini hanya diisi setelah tiap anggota membaca dan menyetujui isinya.</p>
+<table><tr><th>Nama / NIM</th><th>Tanda tangan</th><th>Tanggal</th></tr>
+<tr><td>Ahmad Maulana / 250660121031</td><td>_________________</td><td>__________</td></tr>
+<tr><td>Anggara Muzaky Bahtiar / 250660121022</td><td>_________________</td><td>__________</td></tr>
+<tr><td>Padli Badzara Hanurbara / 250660121036</td><td>_________________</td><td>__________</td></tr></table>
+<h2>Daftar Isi</h2>
+<p>1. Pendahuluan<br>2. Pembagian Peran dan Rencana Kerja<br>3. Dasar Teori Singkat<br>4. Lingkungan Praktik<br>5. Langkah Pengerjaan<br>6. Hasil dan Analisis<br>7. Kesimpulan<br>8. Kepingan Puzzle<br>Daftar Pustaka<br>Lampiran A. Kode dan Log<br>Lampiran B. Lembar Kontribusi Anggota<br>Lampiran C. Pernyataan Penggunaan AI Generatif<br>Lampiran D. Daftar Periksa</p>
+<h2>1. Pendahuluan</h2><h3>1.1 Latar belakang kasus</h3>
+<p>UMKM menyimpan gambar produk untuk katalog dan database untuk transaksi. Keduanya memiliki kebutuhan berbeda: gambar diakses sebagai berkas statis dalam jumlah banyak, sedangkan database aktif memerlukan I/O cepat dan backup konsisten. Kesalahan memilih lapisan penyimpanan atau mengira snapshot lokal sebagai backup dapat menyebabkan kehilangan data ketika host rusak.</p>
+<h3>1.2 Tujuan tugas</h3><p>Membandingkan filesystem dan media penyimpanan; membuat, me-mount, serta menguji filesystem pada lingkungan Linux; dan merekomendasikan rancangan penyimpanan gambar dan backup database, termasuk strategi 3-2-1.</p>
+<h3>1.3 Ruang lingkup</h3><p>Praktik memakai file image loopback sehingga tidak memformat partisi laptop. Snapshot menguji perubahan berkas teks simulasi backup, <b>bukan</b> database sungguhan. Sesuai tujuan ketersediaan lingkungan Linux, praktik dilakukan langsung di laptop Linux, bukan VM. Uji restore offsite dan tolok ukur kinerja belum dilakukan.</p>
+<h2>2. Pembagian Peran dan Rencana Kerja</h2>
+<p>Kelompok tetap mengacu pada contoh K-3; pembagian kerja khusus K-4 belum dikonfirmasi. Isilah berdasarkan pekerjaan yang benar-benar dilakukan. Bukti yang tersedia saat ini ialah log praktik Linux pada 1 Desember 2026 dan artefak laporan/skrip.</p>
+<table><tr><th>Anggota</th><th>Tanggung jawab K-4 (isi/konfirmasi)</th><th>Bukti kerja</th></tr><tr><td>Ahmad Maulana</td><td>____________________</td><td>____________________</td></tr><tr><td>Anggara Muzaky Bahtiar</td><td>____________________</td><td>____________________</td></tr><tr><td>Padli Badzara Hanurbara</td><td>____________________</td><td>____________________</td></tr></table>
+<h2>3. Dasar Teori Singkat</h2>
+<p>Block storage menyajikan volume blok untuk host; filesystem seperti ext4 atau Btrfs mengatur direktori dan file di atasnya. Object storage menyimpan objek melalui API HTTP, sehingga tidak bisa diasumsikan sebagai pengganti langsung disk POSIX bagi database aktif. ext4 menggunakan journaling metadata dan cocok untuk filesystem umum. Btrfs mendukung checksum dan subvolume snapshot copy-on-write (CoW); snapshot pada satu perangkat tidak melindungi terhadap kehilangan perangkat tersebut.</p>
+<p>Prinsip backup 3-2-1 berarti tiga salinan data, dua media/jenis penyimpanan, satu salinan offsite. Backup database harus berasal dari prosedur konsisten (misalnya dump atau backup fisik beserta log transaksi); menyalin data directory ketika database aktif tidak otomatis menghasilkan backup yang dapat dipulihkan.</p>
+<h2>4. Lingkungan Praktik</h2>
+<table><tr><th>Komponen</th><th>Temuan dari log</th></tr><tr><td>Host dan OS</td><td>Potato, Linux kernel 7.0.0-43-generic x86_64 (Ubuntu build); laptop Linux langsung.</td></tr><tr><td>Disk sistem</td><td>nvme0n1p1 vfat pada /boot/efi; nvme0n1p2 ext4 pada / (hasil lsblk -f).</td></tr><tr><td>Alat</td><td>mke2fs 1.47.0; btrfs-progs 6.6.3; mount loopback; sha256sum; df.</td></tr><tr><td>Objek praktik</td><td>Image sementara ext4 128 MiB dan Btrfs 256 MiB di /tmp/tk4d.x3LIxKfe.</td></tr></table>
+<p class="small">Sumber: <code>bukti/hasil-vm.txt</code>. Praktik berlangsung pada laptop Linux. Saat verifikasi, VM Debian VMware gagal dimulai dengan pesan <code>The operation was canceled</code>. Karena itu, bukti ini mendukung hasil pengujian filesystem, tetapi belum memenuhi ketentuan praktik di VM pada lembar K-4.</p>
+<h2>5. Langkah Pengerjaan</h2>
+<h3>5.1 Menyiapkan image dan filesystem</h3>
+<p>Skrip <code>praktik-vm.sh</code> membuat image 128 MiB (ext4) dan 256 MiB (Btrfs), lalu menjalankan <code>mkfs.ext4 -F</code> dan <code>mkfs.btrfs -f</code> pada image itu. Perintah <code>file</code> mengidentifikasi keduanya tanpa menyentuh partisi sistem.</p>
+<pre>cd ~/Documents/Academic/TK-4D
+sudo bash praktik-vm.sh |&amp; tee bukti/hasil-vm.txt</pre>
+<h3>5.2 Mount dan uji ext4</h3>
+<p>Image ext4 di-mount dengan opsi loop. Berkas <code>produk.txt</code> ditulis lalu dihitung SHA-256; <code>df -Th</code> memverifikasi tipe ext4 pada <code>/dev/loop0</code>.</p>
+<h3>5.3 Mount, snapshot, dan uji Btrfs</h3>
+<p>Image Btrfs di-mount sebagai <code>/dev/loop1</code>. Subvolume <code>database</code> berisi <code>backup-db-versi-1</code>; snapshot read-only diambil; berkas aktif diganti <code>backup-db-versi-2</code>. Keduanya dibaca kembali dan skrip menguji perbedaan yang diharapkan. Hasil keseluruhan ditunjukkan pada Gambar 5.1–5.2 di bagian akhir laporan.</p>
+<h2>6. Hasil dan Analisis</h2>
+<h3>6.1 Perbandingan filesystem dan media</h3>
+<table><tr><th>Aspek</th><th>ext4 + block</th><th>Btrfs + block</th><th>Object storage</th></tr>
+<tr><td>Akses</td><td>Path/file ter-mount.</td><td>Path/file, subvolume.</td><td>API per objek.</td></tr>
+<tr><td>Kelebihan</td><td>Sederhana dan matang untuk disk sistem/database.</td><td>Checksum dan snapshot CoW cepat.</td><td>Skala katalog gambar; versi/lifecycle sesuai penyedia.</td></tr>
+<tr><td>Kekurangan</td><td>Snapshot perlu lapisan volume lain; tidak ada checksum data bawaan.</td><td>Snapshot satu disk bukan backup; CoW perlu evaluasi beban database.</td><td>Latensi dan biaya request/egress; bukan disk aktif database.</td></tr>
+<tr><td>Peran</td><td>Disk sistem dan volume database.</td><td>Staging backup serta snapshot lokal.</td><td>Gambar produk dan backup terenkripsi offsite.</td></tr></table>
+<p>HDD murah untuk arsip, tetapi lebih lambat pada I/O acak; SSD/NVMe cocok untuk database transaksi. ext4 dan Btrfs dibandingkan pada lapisan filesystem, sedangkan object storage berada pada model akses berbeda.</p>
+<h3>6.2 Hasil pengujian</h3>
+<table><tr><th>No</th><th>Skenario</th><th>Hasil dari log</th><th>Status</th></tr>
+<tr><td>1</td><td>Format kedua image</td><td><code>file</code> mengenali ext4 dan Btrfs.</td><td>Lulus</td></tr>
+<tr><td>2</td><td>Mount ext4 dan Btrfs</td><td><code>/dev/loop0</code> ext4 104M; <code>/dev/loop1</code> Btrfs 256M.</td><td>Lulus</td></tr>
+<tr><td>3</td><td>Menulis data ext4</td><td>Checksum SHA-256 tercatat untuk <code>produk.txt</code>.</td><td>Lulus</td></tr>
+<tr><td>4</td><td>Snapshot read-only</td><td>Aktif versi 2; snapshot tetap versi 1; baris <code>LULUS</code>.</td><td>Lulus</td></tr></table>
+<p>Hasil diamati dari log praktik yang dicatat pada 1 Desember 2026 pukul 12:49 WIB. Screenshot berbingkai jendela menunjukkan <b>tampilan ulang isi log asli</b>, bukan dokumentasi foto proses langsung saat pertama dieksekusi. Dengan demikian foto dan teks log saling cocok, tetapi tidak boleh dipakai sebagai bukti bahwa pengambilan gambar dilakukan pada saat eksekusi.</p>
+<h3>6.3 Rancangan penyimpanan dan alasan</h3>
+<p><b>Gambar produk:</b> bucket object storage privat untuk berkas asli, dengan metadata/kunci objek di database; lakukan validasi tipe dan ukuran saat unggah. Pengiriman lewat CDN/URL bertanda tangan sesuai kebutuhan. Versi objek dan kebijakan penghapusan dipilih menurut biaya dan retensi.</p>
+<p><b>Database:</b> SSD-backed block volume dengan ext4 sebagai pilihan awal yang mudah dioperasikan. Backup konsisten dibuat dengan alat database; simpan sementara pada volume Btrfs terpisah, snapshot read-only untuk rollback lokal, lalu unggah salinan terenkripsi ke object storage pada akun/lokasi lain.</p>
+<p><b>Strategi 3-2-1:</b> untuk database, pertahankan tiga salinan: data aktif pada SSD, dump konsisten pada HDD backup yang terpisah secara fisik, dan salinan dump terenkripsi pada akun object storage di lokasi lain. Untuk gambar, pertahankan objek asli di bucket produksi, salinan lokal pada HDD, dan salinan pada bucket di akun serta wilayah terpisah. Pemisahan kredensial mencegah satu akun yang salah menghapus semua salinan. Dua image uji di satu laptop bukan backup 3-2-1. Untuk menguji pemulihan, pulihkan dump ke database kosong, periksa jumlah baris transaksi, lalu cocokkan checksum gambar dari salinan cadangan. Backup harian yang berhasil mendukung target kehilangan data maksimal 24 jam; waktu pemulihan perlu diukur.</p>
+<h3>6.4 Keterbatasan</h3><p>Uji hanya membuktikan pembuatan, mount, akses data, dan snapshot terhadap berkas teks simulasi. Belum ada backup database konsisten, salinan di media kedua/offsite, pemulihan dari kegagalan host, ataupun pengukuran performa. Ini merupakan rancangan yang direkomendasikan, bukan implementasi produksi lengkap.</p>
+<h2>7. Kesimpulan</h2><p>Praktik Linux berhasil membentuk dan me-mount ext4/Btrfs serta menunjukkan snapshot Btrfs read-only mempertahankan versi data sebelumnya. Untuk UMKM, gambar cocok di object storage, sedangkan database aktif lebih sesuai pada block storage berbasis SSD dengan filesystem ext4. Btrfs berguna untuk staging/snapshot lokal, tetapi ketahanan kehilangan host menuntut backup 3-2-1 dan pengujian pemulihan.</p>
+<h2>8. Kepingan Puzzle</h2><table><tr><td>Nomor kepingan</td><td>#10</td></tr><tr><td>Isi kepingan</td><td>Tabel perbandingan, log uji ext4/Btrfs, dan rancangan gambar + backup database.</td></tr><tr><td>Dipakai untuk</td><td>Modul Proyek UAS.</td></tr><tr><td>Lokasi portofolio</td><td>____________________ (belum diberikan)</td></tr></table>
+<h2>Daftar Pustaka</h2><p>Linux kernel documentation, <i>ext4 General Information</i>, docs.kernel.org/filesystems/ext4/general.html.<br>Btrfs documentation, <i>Subvolumes</i>, btrfs.readthedocs.io.<br>AWS, <i>What is Amazon S3?</i>, docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html.<br>CISA, <i>Backing Up Your Data</i>, cisa.gov.<br>Rujukan [1]–[3] pada instruksi kuliah perlu dilengkapi dari RPS/modul asli.</p>
+<h2 style="page-break-before:always">Lampiran A. Kode, Log, dan Bukti Praktik</h2>
+<p>Artefak lengkap: <code>praktik-vm.sh</code> (kode) dan <code>bukti/hasil-vm.txt</code> (log asli). Image dibuat dengan <code>mktemp</code> di direktori sementara dan di-unmount saat selesai; bukan pada disk fisik.</p>
+<p class="caption">Gambar 5.1 — Jendela terminal Linux; tampilan ulang baris log lingkungan dan identifikasi filesystem. Sumber: hasil-vm.txt.</p>
+<img class="shot" src="bukti/01-lingkungan-filesystem.png" alt="Screenshot berbingkai jendela terminal berisi log lingkungan dan pembuatan filesystem">
+<h2 style="page-break-before:always">Lampiran A (lanjutan)</h2>
+<p class="caption">Gambar 5.2 — Jendela terminal Linux; tampilan ulang log mount dan snapshot. Baris akhir menyatakan LULUS; sumber: hasil-vm.txt.</p>
+<img class="shot" src="bukti/02-mount-snapshot.png" alt="Screenshot berbingkai jendela terminal berisi hasil mount ext4 dan Btrfs serta snapshot">
+<h2 style="page-break-before:always">Lampiran B. Lembar Kontribusi Anggota</h2>
+<p>Isi berdasarkan kerja nyata; total harus 100% dan disetujui semua anggota.</p>
+<table><tr><th>Anggota (nama / NIM)</th><th>Kontribusi konkret</th><th>%</th><th>Paraf</th></tr>
+<tr><td>Ahmad Maulana<br>250660121031</td><td>________________</td><td>___</td><td>___</td></tr>
+<tr><td>Anggara Muzaky Bahtiar<br>250660121022</td><td>________________</td><td>___</td><td>___</td></tr>
+<tr><td>Padli Badzara Hanurbara<br>250660121036</td><td>________________</td><td>___</td><td>___</td></tr><tr><td colspan="2">Total</td><td>100</td><td></td></tr></table>
+<h2>Lampiran C. Pernyataan Penggunaan AI Generatif</h2>
+<table><tr><th>Alat</th><th>Bagian yang dibantu</th><th>Verifikasi</th></tr><tr><td>OpenCode (AI generatif)</td><td>Draf analisis, skrip praktik, tata letak laporan, dan screenshot tampilan ulang log.</td><td>Anggota memeriksa isi log nyata; hasil LULUS diperiksa dari file asli. Analisis dan pembagian kontribusi harus disetujui sebelum pengumpulan.</td></tr></table>
+<h2>Lampiran D. Daftar Periksa Sebelum Mengumpulkan</h2>
+<p>☐ Konfirmasi kelompok, dosen, dan nama anggota; isi peran dan paraf tanpa mengarang.<br>☐ Lampirkan <code>praktik-vm.sh</code> dan log asli <code>hasil-vm.txt</code> bersama PDF.<br>☐ Periksa keterbacaan kedua screenshot dan caption tampilan ulang.<br>☐ Isi lokasi portofolio kepingan #10 jika sudah ada.<br>☐ Pastikan kontribusi disetujui dan total 100%; ekspor ulang PDF setelah edit.</p>
+</body></html>
